@@ -411,7 +411,7 @@ alter table stock add constraint s_item_fkey
 
 		}
 
-	} else if driver == "postgres" {
+	} else if driver == "postgres" || driver == "cockroachdb" {
 		// Warehouse
 		query := `
 CREATE TABLE IF NOT EXISTS warehouse (

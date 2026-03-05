@@ -9,13 +9,24 @@ import (
 	"github.com/pingcap/go-tpc/pkg/util"
 )
 
+var noHints bool
+
+func removeHints(query string) string {
+	if idx := strings.Index(query, "/*+"); idx >= 0 {
+		if end := strings.Index(query[idx:], "*/"); end >= 0 {
+			query = query[:idx] + query[idx+end+2:]
+		}
+	}
+	return query
+}
+
 // convert the default mysql query to pq format
 // https://go.dev/doc/database/querying
 // Note: Parameter placeholders in prepared statements vary depending on the DBMS and driver you’re using. For example, the pq driver for Postgres requires a placeholder like $1 instead of ?.
 
 func convertToPQ(query string, driver string) string {
 	// return strings.Replace(query, "?", "", -1)
-	if driver == "postgres" {
+	if driver == "postgres" || driver == "cockroachdb" {
 		i := 1
 		for {
 			prev := query
@@ -25,6 +36,9 @@ func convertToPQ(query string, driver string) string {
 			}
 			i++ // repeated forever
 		}
+	}
+	if noHints || driver == "cockroachdb" {
+		query = removeHints(query)
 	}
 	return query
 }
